@@ -3,6 +3,7 @@
 namespace AlingsasHero\Module;
 
 use AlingsasHero\Helper\CacheBust;
+use AlingsasHero\Helper\HeroImage;
 
 /**
  * Class alingsashero
@@ -37,6 +38,91 @@ class alingsashero extends \Modularity\Module
 		return self::$searchFieldCount === 1
 			? self::SEARCH_FIELD_ID
 			: self::SEARCH_FIELD_ID . '-' . self::$searchFieldCount;
+	}
+
+	/**
+	 * Number of hero images rendered during this request.
+	 */
+	private static int $imageCount = 0;
+
+	/**
+	 * Render the hero image as a real <img>, so the browser can discover it early
+	 * and prioritise it (a CSS background-image can't be preloaded by the scanner).
+	 * The first hero on the page is the likely LCP element: eager + high priority.
+	 * Any further heroes are lazy.
+	 *
+	 * @param mixed $image ACF image field value (array)
+	 * @return string
+	 */
+	public static function renderImage($image): string
+	{
+		if (!is_array($image)) {
+			return '';
+		}
+
+		self::$imageCount++;
+		$isFirst = self::$imageCount === 1;
+
+		$attr = [
+			'class' => 'a-hero__img',
+			'alt' => '',
+			'sizes' => '(max-width: 1100px) 100vw, 50vw',
+			'loading' => $isFirst ? 'eager' : 'lazy',
+			'decoding' => $isFirst ? 'sync' : 'async',
+		];
+
+		if ($isFirst) {
+			$attr['fetchpriority'] = 'high';
+		}
+
+		$id = HeroImage::idFromField($image);
+
+		// Preferred: Municipio's image contract (ImageConvert, WebP, srcset).
+		$resolved = HeroImage::resolve($id);
+
+		if ($resolved) {
+			$attr['src'] = $resolved['src'];
+			if ($resolved['srcset'] !== '') {
+				$attr['srcset'] = $resolved['srcset'];
+			}
+			$attr['sizes'] = HeroImage::SIZES;
+
+			return self::buildImgTag($attr);
+		}
+
+		// Fallback when the parent site's contract classes are unavailable.
+		if ($id > 0) {
+			$html = wp_get_attachment_image($id, 'large', false, $attr);
+			if ($html) {
+				return $html;
+			}
+		}
+
+		$url = $image['sizes']['large'] ?? ($image['url'] ?? '');
+		if (!$url) {
+			return '';
+		}
+
+		$attr['src'] = $url;
+		if (!empty($image['sizes']['large-width']) && !empty($image['sizes']['large-height'])) {
+			$attr['width'] = (int) $image['sizes']['large-width'];
+			$attr['height'] = (int) $image['sizes']['large-height'];
+		}
+
+		return self::buildImgTag($attr);
+	}
+
+	/**
+	 * @param array<string,mixed> $attr
+	 */
+	private static function buildImgTag(array $attr): string
+	{
+		$out = '';
+		foreach ($attr as $k => $v) {
+			$out .= ' ' . $k . '="' . esc_attr((string) $v) . '"';
+		}
+
+		return '<img' . $out . '>';
 	}
 
 	public function init()

@@ -134,8 +134,9 @@
                 </div>
             @endif
         </div>
-        @if (isset($aHeroImage['sizes']['large']))
-            <div style="background-image: url({{ $aHeroImage['sizes']['large'] }})" class="a-hero__col">
+        @if (!empty($aHeroImage['sizes']['large']) || !empty($aHeroImage['ID']) || !empty($aHeroImage['iD']) || !empty($aHeroImage['id']))
+            <div class="a-hero__col a-hero__col--image">
+                {!! \AlingsasHero\Module\alingsashero::renderImage($aHeroImage) !!}
             </div>
         @endif
 
