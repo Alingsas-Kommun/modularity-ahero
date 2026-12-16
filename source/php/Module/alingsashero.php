@@ -87,6 +87,12 @@ class alingsashero extends \Modularity\Module
 			}
 			$attr['sizes'] = HeroImage::SIZES;
 
+			$dimensions = HeroImage::dimensions($id);
+			if ($dimensions) {
+				$attr['width'] = $dimensions['width'];
+				$attr['height'] = $dimensions['height'];
+			}
+
 			return self::buildImgTag($attr);
 		}
 

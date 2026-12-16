@@ -95,6 +95,38 @@ class HeroImage
     }
 
     /**
+     * Intrinsic size to put on the <img> as width/height, so the browser can
+     * reserve the right box (aspect ratio) before the image has loaded. CSS
+     * still controls the rendered size (width/height 100% + object-fit).
+     *
+     * Width is the widest size the srcset asks for (WIDTH), never wider than the
+     * source file; height follows the source file's aspect ratio.
+     *
+     * @return array{width:int,height:int}|null Null when the source size is unknown.
+     */
+    public static function dimensions(int $id): ?array
+    {
+        if ($id <= 0 || !function_exists('wp_get_attachment_metadata')) {
+            return null;
+        }
+
+        $meta = wp_get_attachment_metadata($id);
+        $sourceWidth = is_array($meta) ? (int) ($meta['width'] ?? 0) : 0;
+        $sourceHeight = is_array($meta) ? (int) ($meta['height'] ?? 0) : 0;
+
+        if ($sourceWidth <= 0 || $sourceHeight <= 0) {
+            return null;
+        }
+
+        $width = min(self::WIDTH, $sourceWidth);
+
+        return [
+            'width' => $width,
+            'height' => (int) round($width * $sourceHeight / $sourceWidth),
+        ];
+    }
+
+    /**
      * @return ImageInterface|null Null when the parent site's contract classes are missing.
      */
     public static function contract(int $id): ?ImageInterface
