@@ -24,7 +24,7 @@ class HeroImage
     public const SIZES = '(max-width: 1100px) 100vw, 50vw';
 
     /** Default WebP quality for the hero image (Municipio's site-wide default is 90). */
-    public const QUALITY = 70;
+    public const QUALITY = 60;
 
     /**
      * Run a callback with the hero's image quality applied to ImageConvert.
