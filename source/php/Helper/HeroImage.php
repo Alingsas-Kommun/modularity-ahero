@@ -26,8 +26,11 @@ class HeroImage
     /** Default WebP quality for the hero image (Municipio's site-wide default is 90). */
     public const QUALITY = 60;
 
+    /** Default max source file size (bytes) for the hero. Municipio's default is 5 MB, too low for large PNG heroes. */
+    public const MAX_SOURCE_FILE_SIZE = 20 * 1024 * 1024;
+
     /**
-     * Run a callback with the hero's image quality applied to ImageConvert.
+     * Run a callback with the hero's image quality and source size limit applied to ImageConvert.
      * Conversion happens when the contract's URLs are resolved, so URLs and
      * srcset must be resolved inside the callback. Scoped, so other images on
      * the site keep Municipio's default.
@@ -41,12 +44,17 @@ class HeroImage
         $quality = (int) apply_filters('AlingsasHero/ImageQuality', self::QUALITY);
         $override = static fn() => max(1, min(100, $quality));
 
+        $maxSize = (int) apply_filters('AlingsasHero/MaxSourceFileSize', self::MAX_SOURCE_FILE_SIZE);
+        $sizeOverride = static fn($current) => max((int) $current, $maxSize);
+
         add_filter('Municipio/ImageConvert/IntermidiateImageQuality', $override, 99);
+        add_filter('Municipio/ImageConvert/MaxSourceFileSize', $sizeOverride, 99);
 
         try {
             return $callback();
         } finally {
             remove_filter('Municipio/ImageConvert/IntermidiateImageQuality', $override, 99);
+            remove_filter('Municipio/ImageConvert/MaxSourceFileSize', $sizeOverride, 99);
         }
     }
 
